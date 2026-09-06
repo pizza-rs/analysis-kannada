@@ -5,42 +5,111 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use hashbrown::HashSet;
 use once_cell::sync::Lazy;
-use pizza_engine::analysis::{Token, TokenFilter};
+use pizza_engine::analysis::Token;
+use pizza_engine::analysis::TokenFilter;
 
 /// Standard Kannada stop words — pronouns, postpositions, conjunctions, auxiliaries.
 static DEFAULT_STOP_WORDS: &[&str] = &[
     // Pronouns
-    "ನಾನು", "ನೀನು", "ಅವನು", "ಅವಳು", "ಅದು", "ನಾವು", "ನೀವು", "ಅವರು",
-    "ಇದು", "ಅವು", "ಇವು", "ತಾನು", "ಅವರು",
+    "ನಾನು",
+    "ನೀನು",
+    "ಅವನು",
+    "ಅವಳು",
+    "ಅದು",
+    "ನಾವು",
+    "ನೀವು",
+    "ಅವರು",
+    "ಇದು",
+    "ಅವು",
+    "ಇವು",
+    "ತಾನು",
+    "ಅವರು",
     // Demonstratives & question words
-    "ಏನು", "ಯಾರು", "ಎಲ್ಲಿ", "ಯಾವಾಗ", "ಹೇಗೆ", "ಏಕೆ",
+    "ಏನು",
+    "ಯಾರು",
+    "ಎಲ್ಲಿ",
+    "ಯಾವಾಗ",
+    "ಹೇಗೆ",
+    "ಏಕೆ",
     // Postpositions / case markers
-    "ಅಲ್ಲಿ", "ಗೆ", "ಜೊತೆ", "ಇಂದ", "ಮೇಲೆ", "ಕೆಳಗೆ", "ಬಗ್ಗೆ",
-    "ಮೂಲಕ", "ವರೆಗೆ", "ಕಡೆ", "ಹತ್ತಿರ",
+    "ಅಲ್ಲಿ",
+    "ಗೆ",
+    "ಜೊತೆ",
+    "ಇಂದ",
+    "ಮೇಲೆ",
+    "ಕೆಳಗೆ",
+    "ಬಗ್ಗೆ",
+    "ಮೂಲಕ",
+    "ವರೆಗೆ",
+    "ಕಡೆ",
+    "ಹತ್ತಿರ",
     // Conjunctions & connectors
-    "ಮತ್ತು", "ಅಥವಾ", "ಆದರೆ", "ಆದ್ದರಿಂದ", "ಹಾಗಾಗಿ", "ಏಕೆಂದರೆ",
-    "ಆದರೂ", "ಆದಾಗ್ಯೂ",
+    "ಮತ್ತು",
+    "ಅಥವಾ",
+    "ಆದರೆ",
+    "ಆದ್ದರಿಂದ",
+    "ಹಾಗಾಗಿ",
+    "ಏಕೆಂದರೆ",
+    "ಆದರೂ",
+    "ಆದಾಗ್ಯೂ",
     // Auxiliaries & copulas
-    "ಇದೆ", "ಇವೆ", "ಇದ್ದರು", "ಇರುತ್ತದೆ", "ಆಗುತ್ತದೆ",
-    "ಇಲ್ಲ", "ಅಲ್ಲ", "ಹೌದು", "ಬೇಕು", "ಸಾಧ್ಯ",
+    "ಇದೆ",
+    "ಇವೆ",
+    "ಇದ್ದರು",
+    "ಇರುತ್ತದೆ",
+    "ಆಗುತ್ತದೆ",
+    "ಇಲ್ಲ",
+    "ಅಲ್ಲ",
+    "ಹೌದು",
+    "ಬೇಕು",
+    "ಸಾಧ್ಯ",
     // Common verb forms
-    "ಮಾಡಿ", "ಮಾಡಿದ", "ಮಾಡುವ", "ಬಂದು", "ಬರುವ", "ಹೋಗಿ",
-    "ಎಂದು", "ಎಂಬ", "ಆದ", "ಆಗಿ",
+    "ಮಾಡಿ",
+    "ಮಾಡಿದ",
+    "ಮಾಡುವ",
+    "ಬಂದು",
+    "ಬರುವ",
+    "ಹೋಗಿ",
+    "ಎಂದು",
+    "ಎಂಬ",
+    "ಆದ",
+    "ಆಗಿ",
     // Particles & determiners
-    "ಒಂದು", "ಆ", "ಈ", "ಯಾವ", "ಎಲ್ಲಾ", "ಕೆಲವು", "ಬಹಳ",
-    "ಇಲ್ಲಿ", "ಅಲ್ಲಿ", "ಈಗ", "ಆಗ",
-    "ಮಾತ್ರ", "ಕೂಡ", "ಹಾಗೆ", "ರೀತಿ",
+    "ಒಂದು",
+    "ಆ",
+    "ಈ",
+    "ಯಾವ",
+    "ಎಲ್ಲಾ",
+    "ಕೆಲವು",
+    "ಬಹಳ",
+    "ಇಲ್ಲಿ",
+    "ಅಲ್ಲಿ",
+    "ಈಗ",
+    "ಆಗ",
+    "ಮಾತ್ರ",
+    "ಕೂಡ",
+    "ಹಾಗೆ",
+    "ರೀತಿ",
     // Numbers & quantifiers
-    "ಎಲ್ಲರೂ", "ಪ್ರತಿ", "ಸ್ವಲ್ಪ", "ಎಷ್ಟು", "ಅಷ್ಟು", "ಇಷ್ಟು",
+    "ಎಲ್ಲರೂ",
+    "ಪ್ರತಿ",
+    "ಸ್ವಲ್ಪ",
+    "ಎಷ್ಟು",
+    "ಅಷ್ಟು",
+    "ಇಷ್ಟು",
     // Common adverbs
-    "ಮತ್ತೆ", "ಇನ್ನೂ", "ಹಾಗೆ", "ಹೀಗೆ",
+    "ಮತ್ತೆ",
+    "ಇನ್ನೂ",
+    "ಹಾಗೆ",
+    "ಹೀಗೆ",
     // Relative
-    "ಅವರ", "ಅದರ", "ಇದರ",
+    "ಅವರ",
+    "ಅದರ",
+    "ಇದರ",
 ];
 
-static STOP_SET: Lazy<HashSet<&'static str>> = Lazy::new(|| {
-    DEFAULT_STOP_WORDS.iter().copied().collect()
-});
+static STOP_SET: Lazy<HashSet<&'static str>> =
+    Lazy::new(|| DEFAULT_STOP_WORDS.iter().copied().collect());
 
 /// Filters out common Kannada stop words.
 #[derive(Clone, Debug)]
@@ -89,7 +158,9 @@ mod tests {
         let filter = KannadaStopFilter::new();
         let mut token = Token {
             term: Cow::Borrowed("ಮತ್ತು"),
-            start_offset: 0, end_offset: 0, position: 0,
+            start_offset: 0,
+            end_offset: 0,
+            position: 0,
         };
         let (removed, _) = filter.filter(&mut token);
         assert!(removed);
@@ -100,7 +171,9 @@ mod tests {
         let filter = KannadaStopFilter::new();
         let mut token = Token {
             term: Cow::Borrowed("ವಿಶ್ವವಿದ್ಯಾಲಯ"),
-            start_offset: 0, end_offset: 0, position: 0,
+            start_offset: 0,
+            end_offset: 0,
+            position: 0,
         };
         let (removed, _) = filter.filter(&mut token);
         assert!(!removed);
